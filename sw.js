@@ -2,7 +2,7 @@
  * sw.js — minimal offline cache for the app shell.
  * Bump CACHE_NAME whenever you deploy changes so old caches are cleared.
  */
-const CACHE_NAME = "mindful-slave-v2";
+const CACHE_NAME = "mindful-soul-v1";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -1,6 +1,6 @@
 {
-  "name": "Mindful Slave",
-  "short_name": "মগ্নচৈতন্য ভৃত্য",
+  "name": "Mindful Soul",
+  "short_name": "মগ্নচিত্ত",
   "description": "A bilingual (English/Bengali) daily Islamic companion: Qur'an recitation plan, dhikr counter, and du'a collection.",
   "start_url": "./index.html",
   "scope": "./",

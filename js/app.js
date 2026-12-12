@@ -1,6 +1,6 @@
 /**
  * app.js
- * Application state, routing and screen rendering for Mindful Slave.
+ * Application state, routing and screen rendering for Mindful Soul.
  * Vanilla JS, no build step — designed to be served as-is from GitHub Pages.
  */
 
@@ -9,7 +9,9 @@ const LS_KEYS = {
   theme: "ms_theme",
   user: "ms_user",
   dhikr: (username) => `ms_dhikr_${username}`,
-  customDhikr: (username) => `ms_customDhikr_${username}`
+  customDhikr: (username) => `ms_customDhikr_${username}`,
+  customDhikrDefs: (username) => `ms_customDhikrDefs_${username}`,
+  dhikrOrder: (username) => `ms_dhikrOrder_${username}`
 };
 
 const state = {
@@ -86,6 +88,104 @@ function addCustomDhikr(id) {
   const list = getCustomDhikrIds();
   if (!list.includes(id)) { list.push(id); localStorage.setItem(LS_KEYS.customDhikr(state.user.username), JSON.stringify(list)); }
 }
+function escapeHtml(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+/* Custom (Du'a-derived / manually entered) dhikr definitions are persisted
+   per user, otherwise only their ids would survive a reload and the
+   Dhikr Tool list would break. */
+function getCustomDhikrDefs() {
+  if (!state.user) return {};
+  try { return JSON.parse(localStorage.getItem(LS_KEYS.customDhikrDefs(state.user.username)) || "{}"); }
+  catch (e) { return {}; }
+}
+function saveCustomDhikrDef(id, entry) {
+  if (!state.user) return;
+  const defs = getCustomDhikrDefs();
+  defs[id] = entry;
+  localStorage.setItem(LS_KEYS.customDhikrDefs(state.user.username), JSON.stringify(defs));
+  DHIKR_LIBRARY[id] = entry;
+}
+function loadCustomDhikrDefs() {
+  const defs = getCustomDhikrDefs();
+  Object.keys(defs).forEach(id => { if (defs[id] && defs[id].en && defs[id].bn) DHIKR_LIBRARY[id] = defs[id]; });
+}
+
+function getDhikrOrder() {
+  if (!state.user) return null;
+  return JSON.parse(localStorage.getItem(LS_KEYS.dhikrOrder(state.user.username)) || "null");
+}
+function setDhikrOrder(order) {
+  if (!state.user) return;
+  localStorage.setItem(LS_KEYS.dhikrOrder(state.user.username), JSON.stringify(order));
+}
+function getEffectiveDhikrIds() {
+  loadCustomDhikrDefs();
+  const defaultIds = [...DHIKR_DEFAULT_IDS, ...getCustomDhikrIds()];
+  const savedOrder = getDhikrOrder();
+  let ids;
+  if (savedOrder && savedOrder.length) {
+    // Keep the user's saved order first; append anything new (new defaults
+    // or newly added dhikrs) that is not in it yet.
+    ids = [...savedOrder];
+    defaultIds.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+  } else {
+    ids = defaultIds;
+  }
+  // Never render an id with no library entry (e.g. a stale custom id).
+  return ids.filter(id => DHIKR_LIBRARY[id] && DHIKR_LIBRARY[id][state.lang]);
+}
+
+/* ---------------------------- Drag & Drop for Dhikr List ----------------------------
+   Pointer-based (mouse + touch) drag started from the row's handle only,
+   so tapping a row still opens it and HTML5 drag (unreliable on mobile)
+   is not used. Rows reorder live while dragging; the order is saved
+   per user on release. */
+let pointerDrag = null;
+function startDhikrPointerDrag(e, handle) {
+  const wrapper = handle.closest('.dhikr-list-row-wrapper');
+  const list = document.getElementById('dhikrList');
+  if (!wrapper || !list) return;
+  e.preventDefault();
+  pointerDrag = { el: wrapper, list, startY: e.clientY, moved: false };
+  window.addEventListener('pointermove', onDhikrPointerMove, { passive: false });
+  window.addEventListener('pointerup', onDhikrPointerUp);
+  window.addEventListener('pointercancel', onDhikrPointerUp);
+}
+function onDhikrPointerMove(e) {
+  if (!pointerDrag) return;
+  if (!pointerDrag.moved && Math.abs(e.clientY - pointerDrag.startY) < 4) return;
+  e.preventDefault();
+  pointerDrag.moved = true;
+  const el = pointerDrag.el;
+  el.classList.add('dragging');
+  const siblings = Array.from(pointerDrag.list.querySelectorAll('.dhikr-list-row-wrapper')).filter(w => w !== el);
+  for (const sib of siblings) {
+    const rect = sib.getBoundingClientRect();
+    const midY = rect.top + rect.height / 2;
+    if (e.clientY < rect.top) { pointerDrag.list.insertBefore(el, sib); break; }
+    if (e.clientY < midY) { pointerDrag.list.insertBefore(el, sib); break; }
+    if (e.clientY <= rect.bottom) { pointerDrag.list.insertBefore(el, sib.nextSibling); break; }
+    // pointer is below this row: keep scanning; if below all, move to end
+    if (sib === siblings[siblings.length - 1]) pointerDrag.list.appendChild(el);
+  }
+}
+function onDhikrPointerUp() {
+  if (!pointerDrag) return;
+  pointerDrag.el.classList.remove('dragging');
+  const wasMoved = pointerDrag.moved;
+  pointerDrag = null;
+  window.removeEventListener('pointermove', onDhikrPointerMove);
+  window.removeEventListener('pointerup', onDhikrPointerUp);
+  window.removeEventListener('pointercancel', onDhikrPointerUp);
+  if (wasMoved) saveDhikrOrderFromDOM();
+}
+function saveDhikrOrderFromDOM() {
+  const list = document.getElementById('dhikrList');
+  if (!list) return;
+  const order = Array.from(list.querySelectorAll('.dhikr-list-row-wrapper')).map(w => w.dataset.dhikrId);
+  setDhikrOrder(order);
+}
 
 /* ---------------------------- icons ---------------------------- */
 const ICONS = {
@@ -101,7 +201,8 @@ const ICONS = {
   sun: `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`,
   moon: `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3a9 9 0 1 0 0 18c-3-1.8-5-5.2-5-9s2-7.2 5-9Z" fill="currentColor"/></svg>`,
   lang: `<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
-  calendar: `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`
+  calendar: `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  drag: `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 6h8M8 12h8M8 18h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
 };
 
 /* ---------------------------- header ---------------------------- */
@@ -390,42 +491,137 @@ function screenRecitationDetail(id) {
     </div>`;
 }
 
-/* ---------------------------- DHIKR TOOLS ---------------------------- */
+/* ---------------------------- DHIKR TOOL ---------------------------- */
 function screenDhikrMain() {
-  const ids = [...DHIKR_DEFAULT_IDS, ...getCustomDhikrIds()];
+  loadCustomDhikrDefs();
+  const ids = getEffectiveDhikrIds();
   const store = getDhikrStore();
   const today = store[todayStr()] || {};
   const rows = ids.map(id => {
     const count = today[id] || 0;
     const countDisplay = state.lang === "bn" ? toBnNumber(count) : count;
     return `
-      <button class="dhikr-list-row" onclick="setScreen('dhikrDetail','${id}')">
-        <span>${DHIKR_LIBRARY[id][state.lang].name}</span>
-        <span class="dhikr-count-bubble">${countDisplay}</span>
-      </button>`;
+      <div class="dhikr-list-row-wrapper" data-dhikr-id="${id}">
+        <button class="dhikr-list-row" onclick="setScreen('dhikrDetail','${id}')">
+          <span>${DHIKR_LIBRARY[id][state.lang].name}</span>
+          <span class="dhikr-count-bubble">${countDisplay}</span>
+        </button>
+        <span class="drag-handle" role="button" aria-label="${state.lang === 'bn' ? 'টেনে সাজান' : 'Drag to reorder'}" title="${state.lang === 'bn' ? 'টেনে সাজান' : 'Drag to reorder'}" onpointerdown="startDhikrPointerDrag(event,this)">${ICONS.drag}</span>
+      </div>`;
   }).join("");
   return `
     <div class="screen">
       <h1 class="screen-title">${t('dhikr')}</h1>
-      <div class="dhikr-list">${rows}</div>
+      <div class="dhikr-list" id="dhikrList">${rows}</div>
       <button class="add-btn" onclick="openAddDhikr()">+</button>
       <div id="addDhikrPanel"></div>
     </div>`;
 }
 
 function openAddDhikr() {
+  loadCustomDhikrDefs();
+  pendingAddDhikrIds.clear();
   const existing = new Set([...DHIKR_DEFAULT_IDS, ...getCustomDhikrIds()]);
-  const options = Object.keys(DHIKR_LIBRARY).filter(id => !existing.has(id));
+  const dhikrOptions = Object.keys(DHIKR_LIBRARY).filter(id => !existing.has(id));
   const panel = document.getElementById("addDhikrPanel");
-  if (!options.length) { panel.innerHTML = `<p class="muted">${state.lang === "bn" ? "আর কিছু নেই।" : "Nothing more to add."}</p>`; return; }
+
+  // Du'a items not already on the Dhikr Tool list (they are added as
+  // custom dhikrs with a "custom_dua_<id>" id).
+  const duaOptions = DUA_LIST.filter(d => !existing.has(d.id) && !existing.has(`custom_dua_${d.id}`));
+
   panel.innerHTML = `
     <div class="add-panel">
-      ${options.map(id => `<button class="capsule outline" onclick="addCustomDhikr('${id}'); render();">${DHIKR_LIBRARY[id][state.lang].name}</button>`).join("")}
+      <div class="add-section">
+        <h4>${state.lang === "bn" ? "যিকির লাইব্রেরি থেকে যুক্ত করুন" : "Add from Dhikr Library"}</h4>
+        ${dhikrOptions.length ? dhikrOptions.map(id => `<label class="add-option"><input type="checkbox" value="${id}" onchange="toggleAddDhikr(this)"><span>${DHIKR_LIBRARY[id][state.lang].name}</span></label>`).join("") : `<p class="muted">${state.lang === "bn" ? "লাইব্রেরিতে আর কিছু নেই।" : "Nothing more in library."}</p>`}
+      </div>
+      <div class="add-section">
+        <h4>${state.lang === "bn" ? "দোয়া স্ক্রিন থেকে যুক্ত করুন" : "Add from Du'a Screen"}</h4>
+        ${duaOptions.length ? duaOptions.map(d => `<label class="add-option"><input type="checkbox" value="dua:${d.id}" onchange="toggleAddDhikr(this)"><span>${d.emoji} ${d[state.lang].title}</span></label>`).join("") : `<p class="muted">${state.lang === "bn" ? "দোয়া স্ক্রিনে কিছু নেই।" : "Nothing in Du'a screen."}</p>`}
+      </div>
+      <div class="add-section">
+        <h4>${state.lang === "bn" ? "ম্যানুয়ালি যিকির যোগ করুন" : "Add Custom Dhikr Manually"}</h4>
+        <div class="form">
+          <label>${state.lang === "bn" ? "নাম (ইংরেজি)" : "Name (English)"}<input type="text" id="customDhikrNameEn" placeholder="e.g., Subhanallah"></label>
+          <label>${state.lang === "bn" ? "নাম (বাংলা)" : "Name (Bengali)"}<input type="text" id="customDhikrNameBn" placeholder="যেমন: সুবহানাল্লাহ"></label>
+          <label>${state.lang === "bn" ? "আরবি" : "Arabic"}<input type="text" id="customDhikrArabic" placeholder="سُبْحَانَ اللّهِ" dir="rtl"></label>
+          <label>${state.lang === "bn" ? "হাদিস রেফারেন্স (ইংরেজি)" : "Hadith Reference (English)"}<textarea id="customDhikrHadithEn" rows="2" placeholder="Hadith reference..."></textarea></label>
+          <label>${state.lang === "bn" ? "হাদিস রেফারেন্স (বাংলা)" : "Hadith Reference (Bengali)"}<textarea id="customDhikrHadithBn" rows="2" placeholder="হাদিস রেফারেন্স..."></textarea></label>
+          <button class="btn-primary" onclick="saveCustomDhikr()">${state.lang === "bn" ? "সংরক্ষণ করুন" : "Save"}</button>
+        </div>
+      </div>
+      <div class="add-actions">
+        <button class="btn-primary" onclick="applyAddDhikrSelections(); render();">${state.lang === "bn" ? "নির্বাচিতগুলো যোগ করুন" : "Add Selected"}</button>
+        <button class="btn-secondary" onclick="closeAddDhikr()">${state.lang === "bn" ? "বন্ধ করুন" : "Close"}</button>
+      </div>
     </div>`;
 }
 
+let pendingAddDhikrIds = new Set();
+function toggleAddDhikr(checkbox) {
+  if (checkbox.checked) pendingAddDhikrIds.add(checkbox.value);
+  else pendingAddDhikrIds.delete(checkbox.value);
+}
+function applyAddDhikrSelections() {
+  pendingAddDhikrIds.forEach(val => {
+    if (val.startsWith('dua:')) {
+      // For Du'a items, we add them as custom dhikrs with a special prefix
+      const duaId = val.substring(4);
+      const dua = DUA_LIST.find(d => d.id === duaId);
+      if (dua) {
+        const customId = `custom_dua_${duaId}`;
+        if (!getCustomDhikrIds().includes(customId)) {
+          // Add to custom dhikr library dynamically
+          addCustomDhikrToLibrary(customId, dua);
+        }
+      }
+    } else {
+      addCustomDhikr(val);
+    }
+  });
+  pendingAddDhikrIds.clear();
+}
+function closeAddDhikr() {
+  pendingAddDhikrIds.clear();
+  document.getElementById("addDhikrPanel").innerHTML = "";
+}
+function saveCustomDhikr() {
+  const nameEnRaw = document.getElementById("customDhikrNameEn").value.trim();
+  const nameBnRaw = document.getElementById("customDhikrNameBn").value.trim();
+  const arabicRaw = document.getElementById("customDhikrArabic").value.trim();
+  const hadithEnRaw = document.getElementById("customDhikrHadithEn").value.trim();
+  const hadithBnRaw = document.getElementById("customDhikrHadithBn").value.trim();
+
+  if (!nameEnRaw && !nameBnRaw) {
+    alert(state.lang === "bn" ? "অন্তত একটি ভাষায় নাম দিন।" : "Please give the dhikr a name in at least one language.");
+    return;
+  }
+  // Mirror whichever name/hadith was typed into the other language.
+  const nameEn = escapeHtml(nameEnRaw || nameBnRaw);
+  const nameBn = escapeHtml(nameBnRaw || nameEnRaw);
+  const customId = `custom_${Date.now()}`;
+  const customDhikr = {
+    en: { name: nameEn, arabic: escapeHtml(arabicRaw), hadith: escapeHtml(hadithEnRaw || hadithBnRaw || "Custom dhikr added by user."), ref: state.lang === "bn" ? "ব্যবহারকারীর যোগ করা" : "User added" },
+    bn: { name: nameBn, hadith: escapeHtml(hadithBnRaw || hadithEnRaw || "ব্যবহারকারীর যোগ করা যিকির।"), ref: "ব্যবহারকারীর যোগ করা" }
+  };
+  saveCustomDhikrDef(customId, customDhikr);
+  addCustomDhikr(customId);
+  pendingAddDhikrIds.clear();
+  render();
+}
+function addCustomDhikrToLibrary(id, dua) {
+  const entry = {
+    en: { name: dua.emoji + " " + dua.en.title, arabic: dua.arabic, hadith: dua.en_body, ref: dua.ref },
+    bn: { name: dua.emoji + " " + dua.bn.title, arabic: dua.arabic, hadith: dua.bn_body, ref: translateRef(dua.ref) }
+  };
+  saveCustomDhikrDef(id, entry);
+  addCustomDhikr(id);
+}
+
 function screenDhikrDetail(id) {
-  const item = DHIKR_LIBRARY[id][state.lang];
+  loadCustomDhikrDefs();
+  if (!DHIKR_LIBRARY[id]) return screenDhikrMain();
+  const item = DHIKR_LIBRARY[id][state.lang] || DHIKR_LIBRARY[id].en;
   const store = getDhikrStore();
   const todayCount = (store[todayStr()] && store[todayStr()][id]) || 0;
   const recent = getRecentDays(id, 3);
@@ -537,6 +733,7 @@ async function handleAccountSave(e) {
 
 /* ---------------------------- ROUTER / RENDER ---------------------------- */
 function render() {
+  loadCustomDhikrDefs();
   document.body.classList.toggle("theme-light", state.theme === "light");
   document.body.classList.toggle("lang-bn", state.lang === "bn");
   const root = document.getElementById("app");

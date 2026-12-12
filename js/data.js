@@ -1,6 +1,6 @@
 /**
  * data.js
- * All static bilingual (EN / BN) content for Mindful Slave.
+ * All static bilingual (EN / BN) content for Mindful Soul.
  * Kept separate from app.js so content can be edited without touching logic.
  */
 
@@ -137,10 +137,22 @@ const RECITATION_ITEMS = {
 };
 
 /* ---------------------------------------------------------------
- * DHIKR — default capsules shown on the Dhikr Tools main screen,
+ * DHIKR — default capsules shown on the Dhikr Tool main screen,
  * plus a small extra library offered behind the "+" (add) button.
  * ------------------------------------------------------------- */
-const DHIKR_DEFAULT_IDS = ["subhanallah", "alhamdulillah", "allahuAkbar", "astaghfirullah", "laIlahaIllallah", "salawat"];
+const DHIKR_DEFAULT_IDS = [
+  "subhanallah",
+  "alhamdulillah",
+  "allahuAkbar",
+  "laIlahaIllallah",
+  "astaghfirullah",
+  "yaHayyuYaQayyum",
+  "subhanallahiWaBihamdih",
+  "salawat",
+  "lahawla",
+  "laIlahaIllaAnta",
+  "tahlil"
+];
 
 const DHIKR_LIBRARY = {
   subhanallah: {
@@ -173,7 +185,19 @@ const DHIKR_LIBRARY = {
   },
   lahawla: {
     en: { name: "L\u0101 \u1e25awla wa l\u0101 quwwata ill\u0101 bill\u0101h", arabic: "\u0644\u064E\u0627 \u062D\u064E\u0648\u0652\u0644\u064E \u0648\u064E\u0644\u064E\u0627 \u0642\u064F\u0648\u0651\u064E\u0629\u064E \u0625\u0650\u0644\u0651\u064E\u0627 \u0628\u0650\u0627\u0644\u0644\u0651\u0647\u0650", hadith: "The Messenger of Allah \uFDFA said: \u201C'L\u0101 \u1e25awla wa l\u0101 quwwata ill\u0101 bill\u0101h' is a treasure from the treasures of Paradise.\u201D", ref: "\u1e62a\u1e25\u012b\u1e25 al-Bukh\u0101r\u012b (4205); \u1e62a\u1e25\u012b\u1e25 Muslim (2704)" },
-    bn: { name: "লা হাওলা ওয়ালা কুওয়াতা", hadith: "রাসূলুল্লাহ ﷺ বলেছেন: \u201C'লা হাওলা ওয়া লা কুওয়াতা ইল্লা বিল্লাহ' জান্নাতের ভাণ্ডারসমূহের একটি অমূল্য ভাণ্ডার।\u201D", ref: "সহীহ আল-বুখারী, ৪২০৫; সহীহ মুসলিম, ২৭০৪" }
+    bn: { name: "লা হাওলা ওয়ালা কুওয়াতা", hadith: "রাসূলুল্লাহ ﷺ বলেছেন: \u201C'লা হাওলা ওয়া লা কুওয়াতা ইল্লা বিল্লাহ' জান্নাতের ভাণ্ডারসমূহের একটি অমূল্য ভাণ্ডার।\u201D", ref: "সহীহ আল-বুখারী, ৪২০৫; সহীহ মুসলিম, ২৭০৪" },
+  },
+  yaHayyuYaQayyum: {
+    en: { name: "Yā Ḥayyu Yā Qayyūm", arabic: "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ", hadith: "The Messenger of Allah ﷺ said: “Whoever is afflicted by distress or grief and says: 'Yā Ḥayyu yā Qayyūm, bi-raḥmatika astaghīth' (O Ever-Living, O Self-Sustaining, by Your mercy I seek help), Allah will relieve him of his distress and grief.”", ref: "Sunan al-Tirmidhī (3524) Ḥasan; Musnad Aḥmad" },
+    bn: { name: "ইয়া হাইয়ু ইয়া কাইয়ূম", hadith: "রাসূলুল্লাহ ﷺ বলেন: “যে ব্যক্তি দুশ্চিন্তা বা দুঃখে আক্রান্ত হয়ে 'ইয়া হাইয়ু ইয়া কাইয়ূম, বিরাহমাতিকা আস্তাগীছ' (হে চিরঞ্জীব, হে সর্বকিছুর ধারক, আপনার রহমতের উসিলায় আমি সাহায্য চাই) বলে পড়ে, আল্লাহ তাঁর দুশ্চিন্তা ও দুঃখ দূর করবেন।”", ref: "সুনান আত-তিরমিযী (৩৫২৪) হাসান; মসনাদ আহমদ" }
+  },
+  laIlahaIllaAnta: {
+    en: { name: "Lā ilāha illā anta subḥānaka", arabic: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ، إِنِّي كُنْتُ مِنَ الظَّالِمِينَ", hadith: "The Messenger of Allah ﷺ said: “No Muslim supplicates with these words for anything except that Allah grants it to him: 'Lā ilāha illā anta subḥānaka, innī kuntu min al-ẓālimīna' (There is no deity except You, Glory be to You, indeed I was among the wrongdoers).”", ref: "Sunan al-Tirmidhī (3505) Ḥasan; Ṣaḥīḥ al-Ḥākim" },
+    bn: { name: "লা ইলাহা ইল্লা আন্তা সুবহানাকা", hadith: "রাসূলুল্লাহ ﷺ বলেন: “কোনো মুসলিম এই শব্দগুলো দিয়ে যিকির করে কিছু প্রার্থনা করলে আল্লাহ তা তাকে মঞ্জুর করবেন: 'লা ইলাহা ইল্লা আন্তা সুবহানাকা, ইন্নি কুনতু মিনাজ-জালিমীন' (তুমি ছাড়া কোনো উপাস্য নেই, তুমি পবিত্র, নিশ্চয়ই আমি জালিমদের অন্তর্ভুক্ত)।”", ref: "সুনান আত-তিরমিযী (৩৫০৫) হাসান; সহীহ ইবনে হিব্বান" }
+  },
+  tahlil: {
+    en: { name: "Tahlīl (Lā ilāha illallāhu waḥdahu)", arabic: "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ", hadith: "The Messenger of Allah ﷺ said: “Whoever says: 'Lā ilāha illallāhu waḥdahu lā sharīka lahu, lahul-mulku wa lahul-ḥamdu wa huwa ’alā kulle shay’in qadīr' one hundred times in a day, will have the reward of freeing ten slaves, one hundred good deeds recorded for him, one hundred sins erased, and he will be protected from Satan until evening.”", ref: "Ṣaḥīḥ al-Bukhārī (6403); Ṣaḥīḥ Muslim (2691)" },
+    bn: { name: "তাহলীল (লা ইলাহা ইল্লাল্লাহু ওয়াহদাহু)", hadith: "রাসূলুল্লাহ ﷺ বলেন: “যে ব্যক্তি দিনে একশতবার 'লা ইলাহা ইল্লাল্লাহু ওয়াহদাহু লা শরিকী লাহু, লাহুল মুলকু ওয়াল হামদু, ওয়া হুওয়া আলা কুল্লি শাইয়িন কাদীর' পাঠ করবে, সে দশজন দাস মুক্ত করার সমপরিমাণ সওয়াব পাবে।”", ref: "সহীহ আল-বুখারী, ৬৪০৩; সহীহ মুসলিম, ২৬৯১" }
   }
 };
 
@@ -279,7 +303,7 @@ const DUA_LIST = [
 
 const UI_STRINGS = {
   en: {
-    appTitle: "Mindful Slave",
+    appTitle: "Mindful Soul",
     signupTitle: "Create your account",
     username: "Username", name: "Name", email: "Email Address",
     gender: "Gender", male: "Male", female: "Female",
@@ -293,7 +317,7 @@ const UI_STRINGS = {
     pinPromptBody: "We found this profile on a new device. Enter your Recovery PIN to continue.",
     unlock: "Unlock",
     usernamePrompt: "Username",
-    home: "Home", recitation: "Qur\u2019an Plan", dhikr: "Dhikr Tools", dua: "Du\u2019a", dashboard: "Dashboard",
+    home: "Home", recitation: "Qur\u2019an Plan", dhikr: "Dhikr Tool", dua: "Du\u2019a", dashboard: "Dashboard",
     scheduleTitle: "Daily Qur\u2019an Recitation Sunnah Schedule",
     account: "Account", language: "Language", theme: "Theme", logout: "Log out",
     dailyDhikrCount: "Daily Dhikr Count", recentDhikr: "Recent Dhikr", authenticRef: "Authentic Reference:",
@@ -305,7 +329,7 @@ const UI_STRINGS = {
     dashboardIntro: "Today's dhikr at a glance."
   },
   bn: {
-    appTitle: "মগ্নচৈতন্য ভৃত্য",
+    appTitle: "মগ্নচিত্ত",
     signupTitle: "আপনার অ্যাকাউন্ট তৈরি করুন",
     username: "ইউজারনেম", name: "নাম", email: "ইমেইল ঠিকানা",
     gender: "লিঙ্গ", male: "পুরুষ", female: "নারী",
@@ -319,7 +343,7 @@ const UI_STRINGS = {
     pinPromptBody: "এই প্রোফাইলটি একটি নতুন ডিভাইসে পাওয়া গেছে। চালিয়ে যেতে আপনার রিকভারি পিন দিন।",
     unlock: "আনলক করুন",
     usernamePrompt: "ইউজারনেম",
-    home: "হোম", recitation: "কুরআন পরিকল্পনা", dhikr: "যিকির টুলস", dua: "দোয়া", dashboard: "ড্যাশবোর্ড",
+    home: "হোম", recitation: "কুরআন পরিকল্পনা", dhikr: "যিকির টুল", dua: "দোয়া", dashboard: "ড্যাশবোর্ড",
     scheduleTitle: "দৈনন্দিন সুন্নাহভিত্তিক কুরআন তিলাওয়াতের আমল",
     account: "অ্যাকাউন্ট", language: "ভাষা", theme: "থিম", logout: "লগ আউট",
     dailyDhikrCount: "দৈনিক যিকির সংখ্যা", recentDhikr: "সাম্প্রতিক যিকির", authenticRef: "প্রামাণ্য রেফারেন্স:",
