@@ -1,0 +1,7 @@
+Drop your two prepared icon files in this folder with these exact names:
+  icon-192.png  (192x192)
+  icon-512.png  (512x512)
+
+manifest.json and index.html already reference icons/icon-192.png and
+icons/icon-512.png, so nothing else needs to change once they're here.
+Delete this text file once the real icons are in place (optional).
